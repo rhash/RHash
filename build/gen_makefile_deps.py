@@ -16,23 +16,34 @@ import sys
 
 BEGIN_MARK = "BEGIN_GENERATED_SOURCES_DEPENDENCIES"
 END_MARK = "END_GENERATED_SOURCES_DEPENDENCIES"
-MAX_LINE_LENGTH = 80
-MAX_RULE_LINE = MAX_LINE_LENGTH - 2  # 2 for trailing " \\"
-NOT_SHARED_SOURCES = {"testlib.c"}
+
+GCC_MM_LIBRHASH_FLAGS=("-DUSE_OPENSSL",)
+GCC_MM_MAIN_FLAGS=("-D_WIN32","-Ilibrhash")
+GCC_MM_TIMEOUT = 120
+NOT_SHARED_SOURCES = frozenset({"test_lib.c"})
 EXTRA_CFLAGS = {
+    "parse_cmdline.c": "$(CONFCFLAGS)",
+    "rhash_main.c": "$(LOCALECFLAGS)",
     "rhash.c": "$(VERSION_CFLAGS)",
     "sha_ni.c": "$(SHA_CFLAGS)",
 }
 
 
-def run_gcc(src_dir):
-    """Run gcc -MM -DUSE_OPENSSL *.c and return its stdout."""
-    sources = (f for f in os.listdir(src_dir) if f.endswith(".c"))
-    if not sources:
-        sys.exit(f"error: no .c files found in {src_dir}")
-    sorted_sources = sorted(sources)
+def get_sources(src_dir):
+    """Return a list of C source files in src_dir."""
+    with os.scandir(src_dir) as it:
+        return sorted(e.name for e in it if e.name.endswith(".c") and e.is_file())
 
-    cmd = ["gcc", "-MM", "-DUSE_OPENSSL"] + sorted_sources
+def get_gcc_mm_flags(is_lib: bool):
+    """Return flags to pass to gcc -MM."""
+    return GCC_MM_LIBRHASH_FLAGS if is_lib else GCC_MM_MAIN_FLAGS
+
+def run_gcc_mm(src_dir, sources, extra_args):
+    """Run gcc -MM and return its stdout."""
+    if not sources:
+        raise ValueError(f"no .c files found in {src_dir}")
+
+    cmd = ["gcc", "-MM", *extra_args, *sources]
     try:
         proc = subprocess.run(
             cmd,
@@ -40,12 +51,16 @@ def run_gcc(src_dir):
             check=True,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout = GCC_MM_TIMEOUT,
         )
-    except FileNotFoundError:
-        sys.exit("error: gcc not found in PATH")
+    except FileNotFoundError as e:
+        raise ValueError(f"cannot run gcc: {e}") from e
     except subprocess.CalledProcessError as e:
-        sys.stderr.write(e.stderr)
-        sys.exit(f"error: gcc -MM failed (exit {e.returncode})")
+        raise ValueError(f"gcc -MM failed (exit {e.returncode}):\n{e.stderr}") from e
+    except subprocess.TimeoutExpired as e:
+        raise ValueError(f"gcc -MM timed out after {e.timeout}s") from e
     return proc.stdout
 
 
@@ -57,7 +72,7 @@ def parse_deps(gcc_mm_output):
         crc32.o: crc32.c byte_order.h ustd.h crc32.h
     possibly wrapped over multiple lines with trailing backslashes.
     """
-    text = gcc_mm_output.replace("\\\n", " ")
+    text = gcc_mm_output.replace("\r\n", "\n").replace("\\\n", " ")
     entries = []
     for line in text.splitlines():
         line = line.strip()
@@ -68,53 +83,57 @@ def parse_deps(gcc_mm_output):
     return entries
 
 
-def extra_flags_for(source):
-    """Return the extra CFLAGS to append for this source."""
-    flag = EXTRA_CFLAGS.get(source)
-    return f" {flag}" if flag else ""
+def extra_cflags_for(source):
+    """Return extra CFLAGS for source file."""
+    return EXTRA_CFLAGS.get(source, "")
 
 
-def format_rule(prereqs, obj_ext, cflags):
-    """Build the .o (or .lo) rule text for one source."""
-    source = prereqs[0]
+def format_rule(source, prereqs, obj_ext, cflags):
+    """Build the .o (or .lo) rule. cflags=None => dependencies-only rule."""
     target = os.path.splitext(source)[0] + obj_ext
-    compile_flags = cflags + extra_flags_for(source)
-
-    rule = f"{target}:"
-    current_len = len(rule)
-    for p in prereqs:
-        if current_len + len(p) + 1 > MAX_RULE_LINE:
-            rule += " \\\n"
-            current_len = 0
-        rule += " " + p
-        current_len += len(p) + 1
-
-    return f"\n{rule}\n\t$(CC) -c {compile_flags} $< -o $@\n"
+    rule = f"{target}: " + " ".join(prereqs)
+    
+    if cflags is None:
+        return rule
+    return f"{rule}\n\t$(CC) -c {cflags} {source} -o $@"
 
 
-def generate_deps_block(entries):
+def generate_deps_block(entries, is_lib):
     """Return the block of generated rules."""
     # Group by source so that .o and .lo rules are adjacent
     by_source = {}
     for target, prereqs in entries:
         if not prereqs:
-            sys.exit(f"error: no prerequisites for target {target!r}")
+            raise ValueError(f"no prerequisites for target {target!r}")
         by_source.setdefault(prereqs[0], prereqs)
 
-    out = []
+    rules_with_flags = []
+    rules_no_recipe = []
     for src, prereqs in by_source.items():
-        out.append(format_rule(prereqs, ".o", "$(CFLAGS)"))
-        if src not in NOT_SHARED_SOURCES:
-            out.append(format_rule(prereqs, ".lo", "$(SHARED_CFLAGS)"))
-    return "".join(out)
+        if extra_cflags := extra_cflags_for(src):
+            dst = rules_with_flags
+            cflags = "$(CFLAGS) " + extra_cflags
+            shared_cflags = "$(SHARED_CFLAGS) " + extra_cflags
+        else:
+            dst = rules_no_recipe
+            cflags = shared_cflags = None
+        dst.append(format_rule(src, prereqs, ".o", cflags))
+        if is_lib and src not in NOT_SHARED_SOURCES:
+            dst.append(format_rule(src, prereqs, ".lo", shared_cflags))
+    return (
+        "\n\n".join(rules_with_flags) +
+        "\n\n# Rules below provide only dependencies and have no recipe:\n" +
+        "# they rely on the suffix rules defined above.\n" +
+        "\n".join(rules_no_recipe)
+    )
 
 
 def find_marked_line(mark, text):
-    """Find a commented line contating given mark"""
-    mark_regex = rf"^[ \t]*#[ \t]*{re.escape(mark)}.*?$"
+    """Find a commented line containing given mark"""
+    mark_regex = rf"^[ \t]*#[ \t]*{re.escape(mark)}[ \t]*$"
     if match := re.search(mark_regex, text, re.MULTILINE):
         return match
-    sys.exit(f"error: no marker {mark} in Makefile")
+    raise ValueError(f"no marker {mark} in Makefile")
 
 
 def replace_deps_block(makefile_text, new_deps_block):
@@ -122,11 +141,11 @@ def replace_deps_block(makefile_text, new_deps_block):
     m_begin_mark = find_marked_line(BEGIN_MARK, makefile_text)
     m_end_mark = find_marked_line(END_MARK, makefile_text)
     if m_end_mark.start() < m_begin_mark.start():
-        sys.exit("error: END marker appears before BEGIN marker")
+        raise ValueError("END marker appears before BEGIN marker")
 
     begin_block = makefile_text[: m_begin_mark.end()]
     end_block = makefile_text[m_end_mark.start():]
-    return begin_block + new_deps_block + end_block
+    return begin_block + "\n" + new_deps_block + "\n" + end_block
 
 
 def main():
@@ -134,28 +153,34 @@ def main():
     src_dir = os.path.abspath(src_dir)
 
     if not os.path.isdir(src_dir):
-        sys.exit(f"error: not a directory: {src_dir}")
+        raise ValueError(f"not a directory: {src_dir}")
 
     makefile_path = os.path.join(src_dir, "Makefile")
     if not os.path.isfile(makefile_path):
-        sys.exit(f"error: Makefile not found: {makefile_path}")
+        raise ValueError(f"Makefile not found: {makefile_path}")
 
-    gcc_mm_output = run_gcc(src_dir)
-    entries = parse_deps(gcc_mm_output)
-    if not entries:
-        sys.exit("error: no dependencies parsed from gcc -MM output")
+    try:
+        sources = get_sources(src_dir)
+        is_lib = "rhash.c" in sources
+        gcc_mm_flags = get_gcc_mm_flags(is_lib)
+        gcc_mm_output = run_gcc_mm(src_dir, sources, gcc_mm_flags)
+        entries = parse_deps(gcc_mm_output)
+        if not entries:
+            raise ValueError("no dependencies parsed from gcc -MM output")
 
-    new_block = generate_deps_block(entries)
+        new_block = generate_deps_block(entries, is_lib)
 
-    with open(makefile_path, "r", encoding="utf-8") as f:
-        makefile_text = f.read()
+        with open(makefile_path, "r", encoding="utf-8") as f:
+            makefile_text = f.read()
 
-    new_text = replace_deps_block(makefile_text, new_block)
+        new_text = replace_deps_block(makefile_text, new_block)
 
-    with open(makefile_path, "w", encoding="utf-8") as f:
-        f.write(new_text)
+        with open(makefile_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(new_text)
 
-    print(f"updated {makefile_path} ({len(entries)} source files)")
+        print(f"Updated {makefile_path} ({len(entries)} source files)")
+    except ValueError as e:
+        sys.exit(f"error: {e}")
 
 
 if __name__ == "__main__":

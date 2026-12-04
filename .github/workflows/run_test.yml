@@ -7,12 +7,13 @@ on:
     branches: [ "master" ]
 
 jobs:
-  build-ubuntu:
+  test-ubuntu:
     runs-on: ubuntu-latest
-    name: Build and test on the latest Ubuntu
+    name: Test on the latest Ubuntu
 
     steps:
-    - uses: actions/checkout@v4
+    - name: Checkout code
+      uses: actions/checkout@v5
 
     - name: configure
       run: ./configure --disable-openssl --enable-gettext --enable-debug=-O0
@@ -26,14 +27,23 @@ jobs:
     - name: make test-full
       run: make test-full
 
+    - name: Upload config logs on failure
+      if: failure()
+      uses: actions/upload-artifact@v5
+      with:
+        name: config-logs-${{ github.job }}
+        path: config.log, config.mak
+        if-no-files-found: ignore
 
-  build-powerpc64:
+
+  test-powerpc64:
     runs-on: ubuntu-latest
-    name: Build and test on PowerPC 64
-    needs: build-ubuntu
+    name: Test on PowerPC 64 (static)
+    needs: test-ubuntu
 
     steps:
-    - uses: actions/checkout@v4
+    - name: Checkout code
+      uses: actions/checkout@v5
 
     - name: Install dependencies
       run: |
@@ -55,14 +65,63 @@ jobs:
     - name: make test-full
       run: make test-full
 
+    - name: Upload config logs on failure
+      if: failure()
+      uses: actions/upload-artifact@v5
+      with:
+        name: config-logs-${{ github.job }}
+        path: config.log, config.mak
+        if-no-files-found: ignore
 
-  build-windows:
-    runs-on: windows-latest
-    name: Build and test on Windows
-    needs: build-ubuntu
+
+  test-arm64:
+    runs-on: ubuntu-latest
+    name: Test on ARM64 (static, shared)
+    needs: test-ubuntu
 
     steps:
-    - uses: actions/checkout@v4
+    - name: Checkout code
+      uses: actions/checkout@v5
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y qemu-user-binfmt-hwe binfmt-support \
+          gcc-aarch64-linux-gnu libc-dev-arm64-cross bmake
+
+    - name: configure
+      run: |
+        ./configure --disable-openssl --disable-gettext --enable-static \
+          --enable-lib-shared --cc=aarch64-linux-gnu-gcc
+
+    - name: bmake
+      run: bmake
+
+    - name: bmake test-lib-static test-lib-shared print-info
+      run: bmake test-lib-static test-lib-shared print-info
+      env:
+        QEMU_LD_PREFIX: /usr/aarch64-linux-gnu
+
+    - name: bmake test-full
+      run: bmake test-full
+
+    - name: Upload config logs on failure
+      if: failure()
+      uses: actions/upload-artifact@v5
+      with:
+        name: config-logs-${{ github.job }}
+        path: config.log, config.mak
+        if-no-files-found: ignore
+
+
+  test-windows:
+    runs-on: windows-latest
+    name: Test on Windows (VC x64)
+    needs: test-ubuntu
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v5
 
     - name: Setup MSBuild (VS 2022)
       uses: microsoft/setup-msbuild@v2
@@ -77,7 +136,7 @@ jobs:
 
     - name: Upload build artifacts
       if: success()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       with:
         name: build-output
         path: |
