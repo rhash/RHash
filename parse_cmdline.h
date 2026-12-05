@@ -2,7 +2,6 @@
 #ifndef PARSE_CMDLINE_H
 #define PARSE_CMDLINE_H
 
-#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -85,31 +84,31 @@ struct vector_t;
  */
 struct options_t
 {
-	unsigned flags;      /* program options */
-	unsigned fmt;        /* flags to specify output format to use */
-	unsigned mode;       /* flags to specify program mode */
-	unsigned verbose;    /* verbosity level */
-	uint64_t hash_mask;  /* bit mask to specify what hashes to calculate */
-	uint64_t openssl_mask;    /* bit mask for enabled OpenSSL hash functions */
-	char* printf_str;         /* printf-like format */
-	opt_tchar* template_file; /* printf-like template file path */
-	opt_tchar* output;        /* file to output calculation or checking results to */
-	opt_tchar* log;           /* file to log percents and other info to */
-	opt_tchar* update_file;   /* hash file to update */
-	char* embed_crc_delimiter;
-	char  path_separator;
-	int   find_max_depth;
-	struct vector_t* files_accept; /* suffixes of files to process */
-	struct vector_t* files_exclude; /* suffixes of files to exclude from processing */
-	struct vector_t* crc_accept;   /* suffixes of hash files to verify or update */
-	struct vector_t* bt_announce; /* BitTorrent announce URL */
-	size_t bt_piece_length; /* BitTorrent piece length */
-	opt_tchar*  bt_batch_file;   /* path to save a batch torrent to */
+	unsigned flags;            /* flags specifying generic program options */
+	unsigned fmt;              /* flags specifying the output format */
+	unsigned mode;             /* flags specifying the program mode */
+	unsigned verbose;          /* verbosity level */
+	uint64_t hash_mask;        /* bit mask specifying which hashes to calculate */
+	uint64_t openssl_mask;     /* bit mask for enabled OpenSSL hash functions */
+	char* printf_str;          /* printf-like format */
+	opt_tchar* template_file;  /* printf-like template file path */
+	opt_tchar* output;         /* file to output calculation or checking results to */
+	opt_tchar* log;            /* file to log progress, errors and warnings to */
+	opt_tchar* update_file;    /* hash file to update */
+	char* embed_crc_delimiter; /* delimiter for embedded CRC */
+	char  path_separator;      /* directory separator character */
+	int   find_max_depth;      /* max recursion depth for file search */
+	struct vector_t* files_accept;  /* wildcards of files to process */
+	struct vector_t* files_exclude; /* wildcards of files to exclude from processing */
+	struct vector_t* crc_accept;    /* wildcards of hash files to verify or update */
+	struct vector_t* bt_announce;   /* BitTorrent announce URLs */
+	size_t bt_piece_length;         /* BitTorrent piece length (bytes) */
+	opt_tchar* bt_batch_file;       /* path to save a batch torrent to */
 
-	char** argv;
-	int has_files; /* flag: command line contain files */
+	char** argv;                    /* program arguments */
+	int has_files;                  /* flag: command line contains files */
 	struct file_search_data* search_data; /* files obtained from the command line */
-	struct vector_t* mem; /* allocated memory blocks that must be freed on exit */
+	struct vector_t* mem;           /* allocated blocks to free on exit */
 };
 extern struct options_t opt;
 

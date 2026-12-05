@@ -1,8 +1,6 @@
 /* file_mask.c - matching file against a list of file masks */
 #include "file_mask.h"
 #include "file.h"
-#include <errno.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -54,36 +52,60 @@ void file_mask_add_list(file_mask_array* vect, const char* comma_separated_list)
 	free(buf);
 }
 
+/* Match a wildcard pattern against a string. */
+static int wildcard_match(const char* wildcard, const char* str)
+{
+	const char* star_wildcard = NULL; /* position of the last '*' in the wildcard */
+	const char* star_str = NULL; /* string position matched so far by that '*' */
+
+	while (*str) {
+		if (*wildcard == '?' || *wildcard == *str) {
+			wildcard++;
+			str++;
+		} else if (*wildcard == '*') {
+			/* remember the '*' position, assume it matches zero chars for now */
+			star_wildcard = wildcard++;
+			star_str = str;
+		} else if (star_wildcard) {
+			/* backtrack: let the last '*' consume one more byte of the string */
+			wildcard = star_wildcard + 1;
+			str = ++star_str;
+		} else {
+			return 0;
+		}
+	}
+	while (*wildcard == '*') wildcard++; /* a trailing '*' matches the empty string */
+	return *wildcard == '\0';
+}
+
 /**
- * Match a file path against a list of string trailers.
+ * Match a file path against a list of wildcards.
  * Usually used to match a filename against list of file extensions.
  *
- * @param vect the array of string trailers
+ * @param vect the array of wildcards
  * @param file the file path to match
  * @return 1 if matched, 0 otherwise
  */
 int file_mask_match(file_mask_array* vect, struct file_t* file)
 {
-	unsigned i;
-	int res = 0;
-	size_t len, namelen;
-	char* buf;
-	const char* name = file_get_print_path(file, FPathUtf8);
+	size_t i;
+	char* lower_filepath;
+	const char* name = file_get_print_path(file, FPathUtf8 | FPathBaseName);
 	if (!name)
 		return 0;
-	/* all names should match against an empty array */
-	if (!vect || !vect->size)
+	/* empty file_mask_array must match any filename  */
+	if (!vect || vect->size == 0)
 		return 1;
 	/* get a lowercase name version to ignore case when matching */
-	buf = str_tolower(name);
-	namelen = strlen(buf);
+	lower_filepath = str_tolower(name);
+
 	for (i = 0; i < vect->size; i++) {
-		len = strlen((char*)vect->array[i]);
-		if (namelen >= len && memcmp(buf + namelen - len, vect->array[i], len) == 0) {
-			res = 1; /* matched */
-			break;
+		const char* wildcard = (const char*)vect->array[i];
+		if (wildcard_match(wildcard, lower_filepath)) {
+			free(lower_filepath);
+			return 1; /* matched */
 		}
 	}
-	free(buf);
-	return res;
+	free(lower_filepath);
+	return 0;
 }

@@ -218,10 +218,10 @@ enum file_suffix_type {
  * Process --accept, --exclude and --crc-accept options.
  *
  * @param o pointer to the options structure to update
- * @param accept_string comma delimited string to parse
+ * @param accept_string comma-separated list of wildcards
  * @param type the type of the option
  */
-static void add_file_suffix(options_t* o, char* accept_string, unsigned type)
+static void add_file_wilcard(options_t* o, char* accept_string, unsigned type)
 {
 	file_mask_array** ptr = (type == MASK_ACCEPT ? &o->files_accept :
 		type == MASK_EXCLUDE ? &o->files_exclude : &o->crc_accept);
@@ -249,7 +249,7 @@ static void bt_announce(options_t* o, char* announce_url, unsigned unused)
  * Process an --openssl option.
  *
  * @param o pointer to the options structure to update
- * @param openssl_hashes comma delimited string with names of hash functions
+ * @param openssl_hashes comma-separated string with names of hash functions
  * @param type ignored
  */
 static void openssl_flags(options_t* o, char* openssl_hashes, unsigned type)
@@ -299,7 +299,7 @@ static void openssl_flags(options_t* o, char* openssl_hashes, unsigned type)
  */
 static void accept_video(options_t* o)
 {
-	add_file_suffix(o, ".avi,.ogm,.mkv,.mp4,.mpeg,.mpg,.asf,.rm,.wmv,.vob", MASK_ACCEPT);
+	add_file_wilcard(o, "*.avi,*.ogm,*.mkv,*.mp4,*.mpeg,*.mpg,*.asf,*.rm,*.wmv,*.vob", MASK_ACCEPT);
 }
 
 /**
@@ -485,9 +485,9 @@ cmdline_opt_t cmdline_opt[] =
 	{ F_UFNC,   0,   0, "path-separator", (opt_handler_t)set_path_separator, 0, 0 },
 	{ F_TOUT, 'o',   0, "output",        0, &opt.output, 0 },
 	{ F_TOUT, 'l',   0, "log",           0, &opt.log,    0 },
-	{ F_UFNC, 'q',   0, "accept",        (opt_handler_t)add_file_suffix, 0, MASK_ACCEPT },
-	{ F_UFNC, 't',   0, "crc-accept",    (opt_handler_t)add_file_suffix, 0, MASK_CRC_ACCEPT },
-	{ F_UFNC,   0,   0, "exclude",       (opt_handler_t)add_file_suffix, 0, MASK_EXCLUDE },
+	{ F_UFNC, 'q',   0, "accept",        (opt_handler_t)add_file_wilcard, 0, MASK_ACCEPT },
+	{ F_UFNC, 't',   0, "crc-accept",    (opt_handler_t)add_file_wilcard, 0, MASK_CRC_ACCEPT },
+	{ F_UFNC,   0,   0, "exclude",       (opt_handler_t)add_file_wilcard, 0, MASK_EXCLUDE },
 	{ F_VFNC,   0,   0, "video",         (opt_handler_t)accept_video, 0, 0 },
 	{ F_VFNC,   0,   0, "nya",           (opt_handler_t)nya, 0, 0 },
 	{ F_UFNC,   0,   0, "max-depth",      (opt_handler_t)set_max_depth, 0, 0 },

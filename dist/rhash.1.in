@@ -160,11 +160,11 @@ default is white space. The <delimiter> can be a character or empty string.
 Use specified path separator to display paths. Only slash (`/') and
 backslash (`\e') values are accepted.
 .IP "\-q, \-\-accept=<list>"
-Set a comma\(hydelimited list of extensions of the files to process.
+Set a comma\-separated list of wildcards of the files to process.
 .IP "\-\-exclude=<list>"
-Set a comma\(hydelimited list of extensions of the files to exclude from processing.
+Set a comma\-separated list of wildcards of the files to exclude from processing.
 .IP "\-t, \-\-crc\-accept=<list>"
-Set a comma\(hydelimited list of extensions of the hash files to verify.
+Set a comma\-separated list of wildcards of the hash files to verify.
 .IP "\-\-max\-depth=<levels>"
 Descend at most <levels> (a non\(hynegative integer) levels of directories below
 the command line arguments. `\-\-max\-depth 0' means only apply the tests and
@@ -175,7 +175,7 @@ Set the file to output calculated message digests or verification results to.
 Set the file to log errors and verbose information to.
 .IP "\-\-openssl=<list>"
 Specify which hash functions should be calculated using the OpenSSL library.
-The <list> is a comma delimited list of hash function names, but only those
+The <list> is a comma\-separated list of hash function names, but only those
 supported by openssl are allowed: md4, md5, sha1, sha2*, ripemd160 and whirlpool.
 .IP "\-\-gost\-reverse"
 Reverse bytes in hexadecimal output of a GOST hash functions.
