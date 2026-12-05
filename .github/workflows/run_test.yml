@@ -32,7 +32,9 @@ jobs:
       uses: actions/upload-artifact@v5
       with:
         name: config-logs-${{ github.job }}
-        path: config.log, config.mak
+        path: |
+          config.log
+          config.mak
         if-no-files-found: ignore
 
 
@@ -70,7 +72,9 @@ jobs:
       uses: actions/upload-artifact@v5
       with:
         name: config-logs-${{ github.job }}
-        path: config.log, config.mak
+        path: |
+          config.log
+          config.mak
         if-no-files-found: ignore
 
 
@@ -110,7 +114,9 @@ jobs:
       uses: actions/upload-artifact@v5
       with:
         name: config-logs-${{ github.job }}
-        path: config.log, config.mak
+        path: |
+          config.log
+          config.mak
         if-no-files-found: ignore
 
 
