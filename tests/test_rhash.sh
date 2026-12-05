@@ -356,7 +356,7 @@ echo "a/b.data B70B4C26" > check/b.sfv
 TEST_RESULT=$( $rhash -Crc check/ | grep b.data )
 match "$TEST_RESULT" "^a/b.data *OK" .
 echo "B70B4C26" > check/a/b.data.crc32
-TEST_RESULT=$( $rhash --crc-accept=.crc32 -Crc check/a | grep "data.*OK" )
+TEST_RESULT=$( $rhash --crc-accept='*.crc32' -Crc check/a | grep "data.*OK" )
 match "$TEST_RESULT" "^check/a.b.data *OK" .
 # test that hash-files specified explicitly by command line are checked
 # in the current directory even with '--recursive' option
@@ -387,16 +387,18 @@ new_test "test update:                "
 TEST_RESULT=$( $rhash -r --simple --update d.sfv d.txt test-empty.file d/ 2>&1 | tr -d '\r' | tr '\n' '@' )
 check "$TEST_RESULT" "Updated: d.sfv@"
 
-new_test "test *accept options:       "
+new_test "test accept/exclude:        "
 mkdir -p test_dir/a && touch test_dir/a/file.txt test_dir/a/file.bin
 # correctly handle MINGW posix path conversion
 mingw_or_ucrt && SLASH=// || SLASH="/"
 # test also --path-separator option
-TEST_RESULT=$( $rhash -rC --simple --accept=.bin --path-separator=$SLASH test_dir )
+TEST_RESULT=$( $rhash -rC --simple --accept='*.bin' --path-separator=$SLASH test_dir )
 check "$TEST_RESULT" "00000000  test_dir/a/file.bin" .
-TEST_RESULT=$( $rhash -rC --simple --accept=.txt --path-separator=\\ test_dir/a )
+TEST_RESULT=$( $rhash -rC --simple --accept='*.txt' --path-separator=\\ test_dir/a )
 check "$TEST_RESULT" "00000000  test_dir\\a\\file.txt" .
-TEST_RESULT=$( $rhash -rc --crc-accept=.bin test_dir 2>/dev/null | sed -n '/Verifying/s/-//gp' )
+TEST_RESULT=$( $rhash -rC --simple --exclude='*.bin' --path-separator=\\ test_dir/a )
+check "$TEST_RESULT" "00000000  test_dir\\a\\file.txt" .
+TEST_RESULT=$( $rhash -rc --crc-accept='*.bin' test_dir 2>/dev/null | sed -n '/Verifying/s/-//gp' )
 match "$TEST_RESULT" "( Verifying test_dir.a.file\\.bin )"
 
 new_test "test ignoring of log files: "

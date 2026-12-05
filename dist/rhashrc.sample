@@ -18,8 +18,8 @@
 #skip-ok=on
 
 ; accept only *.sfv files while recursively checking directories
-#crc-accept=.sfv
-#crc-accept=.sfv,.md5,.sha1,.tiger,.tth,.aich
+#crc-accept=*.sfv
+#crc-accept=*.sfv,*.md5,*.sha1,*.tiger,*.tth,*.aich
 
 ; percents are switched off by default
 #percents=on

@@ -1215,7 +1215,7 @@ static void make_final_options_checks(void)
 	check_compatibility(ChkFmt, (opt.flags & OPT_FMT_MODIFIERS) | (opt.fmt & FMT_PRINTF_MASK));
 
 	if (!opt.crc_accept)
-		opt.crc_accept = file_mask_new_from_list(".sfv");
+		opt.crc_accept = file_mask_new_from_list("*.sfv");
 }
 
 static struct parsed_cmd_line_t cmd_line;

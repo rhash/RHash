@@ -333,7 +333,7 @@ $XDG_CONFIG_DIRS/rhash/rhashrc, $HOME/.rhashrc and @SYSCONFDIR@.
 
 The config file consists of lines formatted as
 .RS
-variable = value
+.I variable = value
 .RE
 
 where the
@@ -351,7 +351,7 @@ Example config file:
 .nf
 # This is a comment line
 percents = on
-crc-accept = .sfv,.md5,.sha1,.sha256,.sha512,.tth,.magnet
+crc-accept = *.sfv,*.md5,*.sha1,*.sha256,*.sha512,*.tth,*.magnet
 .fi
 
 .SH AUTHOR
