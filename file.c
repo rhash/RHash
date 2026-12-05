@@ -638,7 +638,7 @@ static char* get_modified_path(const char* path, const char* str, int operation)
 			for (; start_pos > 0 && IS_ANY_SLASH(path[start_pos]); start_pos--);
 			start_pos++;
 		} else {
-			char* point = strrchr(path, '.');
+			const char* point = strrchr(path, '.');
 			if (!point)
 				return NULL;
 			start_pos = point - path;

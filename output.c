@@ -818,7 +818,7 @@ int print_verbose_algorithms(FILE* out, uint64_t hash_mask)
 		return 0;
 	prefix = _("Calculating: ");
 	while (hash_mask) {
-		uint64_t bit64 = hash_mask & -hash_mask;
+		uint64_t bit64 = lowest_set_bit(hash_mask);
 		const char* hash_name = rhash_get_name(bit64_to_hash_id(bit64));
 		if (rsh_fprintf(out, "%s%s", prefix, hash_name) < 0)
 			return -1;

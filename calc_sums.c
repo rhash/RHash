@@ -40,7 +40,7 @@ int hash_mask_to_hash_ids(uint64_t hash_mask, unsigned max_count,
 	if (!hash_ids || !out_count)
 		return -1;
 	for (count = 0; hash_mask; count++) {
-		uint64_t bit64 = hash_mask & -hash_mask;
+		uint64_t bit64 = lowest_set_bit(hash_mask);
 		if (count == max_count)
 			return -1;
 		hash_ids[count] = bit64_to_hash_id(bit64);

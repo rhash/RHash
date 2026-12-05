@@ -642,12 +642,13 @@ size_t bt_get_text(torrent_ctx* ctx, char** pstr)
 
 #if !defined(NO_IMPORT_EXPORT)
 
-# define EXPORT_ALIGNER 7
-# define GET_EXPORT_ALIGNED(size) (((size) + EXPORT_ALIGNER) & ~EXPORT_ALIGNER)
-# define GET_EXPORT_PADDING(size) (-(size) & EXPORT_ALIGNER)
+# define EXPORT_ALIGN_MASK 7
+# define GET_EXPORT_ALIGNED(size) (((size) + EXPORT_ALIGN_MASK) & ~EXPORT_ALIGN_MASK)
+/* Equivalent to (-(size) & EXPORT_ALIGN_MASK); (~(size) + 1) avoids MSVC warning C4146. */
+# define GET_EXPORT_PADDING(size) ((~(size) + 1) & EXPORT_ALIGN_MASK)
 # define GET_EXPORT_STR_LEN(length) GET_EXPORT_ALIGNED((length) + 1)
 # define GET_EXPORT_SIZED_STR_LEN(length) GET_EXPORT_STR_LEN((length) + sizeof(size_t))
-# define IS_EXPORT_ALIGNED(size) (((size) & EXPORT_ALIGNER) == 0)
+# define IS_EXPORT_ALIGNED(size) (((size) & EXPORT_ALIGN_MASK) == 0)
 # define BT_CTX_OSSL_FLAG 0x10
 
 static void bt_export_str(char* out, const char* str, size_t length)

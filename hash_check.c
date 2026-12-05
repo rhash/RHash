@@ -784,7 +784,7 @@ static int parse_magnet_url(struct hash_token* token)
 						return ResFailed;
 					/* find hash by its magnet link specific URN name  */
 					for (hash_mask = get_all_supported_hash_mask(); hash_mask; hash_mask &= hash_mask - 1) {
-						uint64_t bit64 = hash_mask & -hash_mask;
+						uint64_t bit64 = lowest_set_bit(hash_mask);
 						unsigned hash_id = bit64_to_hash_id(bit64);
 						const char* urn = rhash_get_magnet_name(hash_id);
 						size_t len = hf_end - token->begin;
@@ -1070,7 +1070,7 @@ static int do_hash_sums_match(struct hash_parser* parser, struct rhash_context* 
 	unverified_mask = ((uint64_t)1 << parser->hashes_num) - 1;
 
 	while(hash_mask && unverified_mask) {
-		uint64_t bit64 = hash_mask & -hash_mask;
+		uint64_t bit64 = lowest_set_bit(hash_mask);
 		unsigned hash_id = bit64_to_hash_id(bit64);
 		if ((parser->hash_mask & bit64) == 0)
 			continue;
@@ -1470,7 +1470,7 @@ static int hash_parser_process_file(struct hash_parser *parser, file_set* files)
 			{
 				/* put UTF8-encoded file path into the file set */
 				const char* path = file_get_print_path(&parser->parsed_path,
-					FPathUtf8 | FileInitUpdatePrintPathToForwardSlashes);
+					FPathUtf8 | (unsigned)FileInitUpdatePrintPathToForwardSlashes);
 				if (path)
 					file_set_add_name(files, path);
 			}

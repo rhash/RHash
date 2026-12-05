@@ -276,7 +276,7 @@ static unsigned get_file_escaping_flags(file_t* file, unsigned esc_flags, unsign
  * Convert the given printf directive name to a hash_id,
  * case-insensitively, ignoring isolated dashes.
  * A name with consecutive dashes (e.g. --) is rejected.
- * 
+ *
  * Special directives "urlname" and "mtime" are also recognized.
  *
  * @param name printf directive name (not required to be NUL-terminated)
@@ -689,7 +689,7 @@ void init_hash_info_table(void)
 	memset(hash_info_table, 0, sizeof(hash_info_table));
 
 	for (hash_mask = get_all_supported_hash_mask(); hash_mask; hash_mask &= hash_mask - 1) {
-		uint64_t bit64 = hash_mask & -hash_mask;
+		uint64_t bit64 = lowest_set_bit(hash_mask);
 		unsigned hash_id = bit64_to_hash_id(bit64);
 		const char* name;
 		char* short_name;
@@ -718,7 +718,7 @@ void init_hash_info_table(void)
 			short_name[j] = c;
 		}
 		short_name[j] = 0;
-		
+
 		/* initialize info->cmp_name by dropping all dashes from short_name */
 		for (i = 0, j = 0; short_name[i] && j < 19; i++) {
 			if (short_name[i] != '-')

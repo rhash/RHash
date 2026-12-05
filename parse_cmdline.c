@@ -153,7 +153,7 @@ static void list_hashes(void)
 {
 	uint64_t hash_mask = get_all_supported_hash_mask();
 	while (hash_mask) {
-		uint64_t bit64 = hash_mask & -hash_mask;
+		uint64_t bit64 = lowest_set_bit(hash_mask);
 		const char* hash_name = rhash_get_name(bit64_to_hash_id(bit64));
 		if (hash_name)
 			rsh_fprintf(rhash_data.out, "%s\n", hash_name);
@@ -650,7 +650,7 @@ static int try_config(ctpath_t path_parts[], unsigned flags)
 				parts[1] = path_parts[1];
 				sub_path = allocated = rsh_strdup(sub_path);
 				do {
-					next = strchr(sub_path, ':');
+					next = (tpath_t)strchr(sub_path, ':');
 					if (next)
 						*(next++) = '\0';
 					if (sub_path[0]) {

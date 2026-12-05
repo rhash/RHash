@@ -174,7 +174,7 @@ void rhash_init_algorithms(void)
 	if (algorithms_initialized_flag)
 		return;
 	/* check RHASH_HASH_COUNT */
-	RHASH_ASSERT((RHASH_LOW_HASHES_MASK >> RHASH_HASH_COUNT) == 0);
+	RHASH_ASSERT(((uint64_t)RHASH_LOW_HASHES_MASK >> RHASH_HASH_COUNT) == 0);
 	RHASH_ASSERT(RHASH_COUNTOF(rhash_hash_info_default) == RHASH_HASH_COUNT);
 
 #ifdef GENERATE_GOST94_LOOKUP_TABLE

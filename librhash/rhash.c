@@ -179,7 +179,7 @@ RHASH_API rhash rhash_init(unsigned hash_id)
 		/* handle the deprecated case, when hash_id is a bitwise union of several hash function identifiers */
 		size_t count;
 		unsigned hash_ids[32];
-		unsigned id = hash_id & -hash_id; /* get the trailing bit */
+		unsigned id = lowest_set_bit(hash_id); /* get the trailing bit */
 		for (count = 0; id <= hash_id; id = id << 1) {
 			assert(id != 0);
 			if (hash_id & id)
@@ -774,7 +774,7 @@ static size_t rhash_get_magnet_url_size(const char* filepath,
 
 	/* loop through hash values */
 	for (; hash_mask; hash_mask = hash_mask & (hash_mask - 1)) {
-		uint64_t bit = hash_mask & -(int)hash_mask;
+		uint64_t bit = lowest_set_bit(hash_mask);
 		unsigned hash_id = EXTENDED_HASH_ID_FROM_BIT64(bit);
 		const char* name = rhash_get_magnet_name(hash_id);
 		if (!name)
@@ -834,7 +834,7 @@ static size_t rhash_print_magnet_impl(char* output, size_t out_size, const char*
 
 		/* loop through hash values */
 		for (; hash; hash = hash & (hash - 1)) {
-			uint64_t bit = hash & -(int)hash;
+			uint64_t bit = lowest_set_bit(hash);
 			unsigned hash_id = EXTENDED_HASH_ID_FROM_BIT64(bit);
 			const char* magnet_name = rhash_get_magnet_name(hash_id);
 			size_t name_length;
