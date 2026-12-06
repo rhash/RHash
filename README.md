@@ -26,6 +26,7 @@ For more complicated cases of installation see the [INSTALL.md] file.
 ## Documentation
 
 * RHash [ChangeLog]
+* [Checksum output formats and examples]
 * [The LibRHash Library] documentation
 
 ## Links
@@ -43,5 +44,6 @@ Please read the [Contribution guidelines](docs/CONTRIBUTING.md) document.
 The code is distributed under [BSD Zero Clause License](COPYING).
 
 [INSTALL.md]: INSTALL.md
+[Checksum output formats and examples]: docs/OUTPUT_FORMATS.md
 [The LibRHash Library]: docs/LIBRHASH.md
 [ChangeLog]: ChangeLog
