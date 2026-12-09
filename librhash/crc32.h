@@ -2,7 +2,7 @@
 
 /*
  * \file       crc32.h
- * \brief      Шnterface for CRC32 and CRC32C.
+ * \brief      Interface for CRC32 and CRC32C.
 */
 #ifndef LIBRHASH_CRC32_H
 #define LIBRHASH_CRC32_H

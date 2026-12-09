@@ -71,9 +71,17 @@ Run benchmark for the selected hash algorithm(s).
 
 .SH HASH ALGORITHMS OPTIONS
 .IP "\-C, \-\-crc32"
-CRC32: Select CRC32 checksum algorithm.
+CRC32: Select CRC-32 checksum algorithm.
 .IP "\-\-crc32c"
-CRC32C: Select CRC32C checksum algorithm.
+CRC32C: Select CRC-32C checksum algorithm.
+.IP "\-\-crc64-ecma"
+CRC-64/ECMA-182: Select the CRC-64/ECMA-182 checksum algorithm.
+.IP "\-\-crc64-nvme"
+CRC-64/NVME: Select the CRC-64/NVME checksum algorithm.
+.IP "\-\-crc64-we"
+CRC-64/WE: Select the CRC-64/WE checksum algorithm.
+.IP "\-\-crc64-xz"
+CRC-64/XZ: Select the CRC-64/XZ checksum algorithm.
 .IP "\-\-md4"
 MD4: Select MD4 hash function.
 .IP "\-M, \-\-md5"

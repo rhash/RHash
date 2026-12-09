@@ -530,6 +530,66 @@ const char* btih_without_a_filename_tests[] = {
 	0
 };
 
+/* CRC64/ECMA182 verified by lordmulder/CRC-64 and by emn178 online tools */
+const char* crc64_ecma182_tests[] = {
+	"", "0000000000000000",
+	"a", "548F120162451C62",
+	"abc", "66501A349A0E0855",
+	"123456789", "6C40DF5F0B497347", /* from RevEng CRC Catalogue */
+	"0123456789", "2A71AB4164C3BBE8",
+	"message digest", "C04D61278997BA5E",
+	"abcdefghijklmnopqrstuvwxyz", "97A2566B552FCC4E",
+	"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", "5CA18585B92C58B9",
+	"12345678901234567890123456789012345678901234567890123456789012345678901234567890", "BE4C46263774953C",
+	"The quick brown fox jumps over the lazy dog", "41E05242FFA9883B",
+	0
+};
+
+/* CRC64/NVME verified by https://emn178.github.io/online-tools/crc/ */
+const char* crc64_nvme_tests[] = {
+	"", "0000000000000000",
+	"a", "8C2F8445B4CBFC3C",
+	"abc", "05E5CABB3FC1FAEB",
+	"123456789", "AE8B14860A799888", /* from RevEng CRC Catalogue */
+	"0123456789", "15F9B1EE4CFD9C1D",
+	"message digest", "DC4A92AB26FBA23F",
+	"abcdefghijklmnopqrstuvwxyz", "1A110D6A11FE63A8",
+	"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", "8B8F30CFC6F16409",
+	"12345678901234567890123456789012345678901234567890123456789012345678901234567890", "24098F6874D98832",
+	"The quick brown fox jumps over the lazy dog", "D76C54054954C143",
+	0
+};
+
+/* CRC64/WE verified by lordmulder/CRC-64 and by emn178 online tools */
+const char* we_tests[] = {
+	"", "0000000000000000",
+	"a", "CE73F427ACC0A99A",
+	"abc", "048B813AF9F49702",
+	"123456789", "62EC59E3F1A4F00A", /* from RevEng CRC Catalogue */
+	"0123456789", "42BF988506D61B57",
+	"message digest", "5273F9EA7A357BF4",
+	"abcdefghijklmnopqrstuvwxyz", "59F079F9218BAAA1",
+	"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", "A36DA8F71E78B6FB",
+	"12345678901234567890123456789012345678901234567890123456789012345678901234567890", "81E5EB73C8E7874A",
+	"The quick brown fox jumps over the lazy dog", "BCD8BB366D256116",
+	0
+};
+
+/* CRC64/XZ verified by https://emn178.github.io/online-tools/crc/ */
+const char* crc64_xz_tests[] = {
+	"", "0000000000000000",
+	"a", "330284772E652B05",
+	"abc", "2CD8094A1A277627",
+	"123456789", "995DC9BBDF1939FA", /* from RevEng CRC Catalogue */
+	"0123456789", "2765CF2C7F12731E",
+	"message digest", "5DBCC956318A9B6F",
+	"abcdefghijklmnopqrstuvwxyz", "26967875751B122F",
+	"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", "0305BFE116B75626",
+	"12345678901234567890123456789012345678901234567890123456789012345678901234567890", "AE220A5D76B73EBD",
+	"The quick brown fox jumps over the lazy dog", "5B5EB8C2E54AA1C4",
+	0
+};
+
 /** Set of test vectors for one hash function */
 struct test_vectors_t {
 	/** Hash function id */
@@ -575,6 +635,10 @@ struct test_vectors_t short_test_vectors[] = {
 	{ RHASH_BLAKE2S, blake2s_tests },
 	{ RHASH_BLAKE2B, blake2b_tests },
 	{ RHASH_BLAKE3, blake3_tests },
+	{ RHASH_CRC64_ECMA, crc64_ecma182_tests },
+	{ RHASH_CRC64_NVME, crc64_nvme_tests },
+	{ RHASH_CRC64_WE, we_tests },
+	{ RHASH_CRC64_XZ, crc64_xz_tests },
 	{ 0, 0 }
 };
 
@@ -913,7 +977,11 @@ static void test_long_strings(void)
 		{ RHASH_KECCAK_384, "0C8324E1EBC182822C5E2A086CAC07C2FE00E3BCE61D01BA8AD6B71780E2DEC5FB89E5AE90CB593E57BC6258FDD94E17" }, /* verified by reference implementation */
 		{ RHASH_KECCAK_512, "5CF53F2E556BE5A624425EDE23D0E8B2C7814B4BA0E4E09CBBF3C2FAC7056F61E048FC341262875EBC58A5183FEA651447124370C1EBF4D6C89BC9A7731063BB" }, /* verified by reference implementation */
 #endif
-		{ RHASH_BTIH, "90AE73EE72A12B5A3A39DCA4C5E24BE1F39B6A1B" } /* BTIH with filename="test.txt", verified using uTorrent */
+		{ RHASH_BTIH, "90AE73EE72A12B5A3A39DCA4C5E24BE1F39B6A1B" }, /* BTIH with filename="test.txt", verified using uTorrent */
+		{ RHASH_CRC64_ECMA, "3377CEC7A585E11F" },
+		{ RHASH_CRC64_NVME, "38B0EF50419E0B4C" },
+		{ RHASH_CRC64_WE, "7FBA642ED2CE66D8" },
+		{ RHASH_CRC64_XZ, "7A0D29398112E1BA" }
 	};
 	dbg("test long strings\n");
 

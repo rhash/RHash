@@ -28,6 +28,13 @@
 extern "C" {
 #endif
 
+/* Compile-time assertion: condition must be an integer constant expression */
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+# define RSH_STATIC_ASSERT(condition) { _Static_assert((condition), #condition); }
+#else
+# define RSH_STATIC_ASSERT(condition) ((void)sizeof(char[1 - 2 * !(condition)]))
+#endif
+
 /* string function */
 void sprintI64(char* dst, uint64_t number, int max_width);
 int  int_len(uint64_t num);

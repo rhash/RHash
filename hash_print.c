@@ -715,16 +715,18 @@ void init_hash_info_table(void)
 				/* skip dash if if is in <leter>-<digit> sequence */
 				if (name[i + 1] == '-' && name[i + 2] <= '9') i++;
 			}
+			else if (c == '/') c = '-';
 			short_name[j] = c;
 		}
 		short_name[j] = 0;
 
 		/* initialize info->cmp_name by dropping all dashes from short_name */
 		for (i = 0, j = 0; short_name[i] && j < 19; i++) {
-			if (short_name[i] != '-')
+			if (short_name[i] != '-' && short_name[i] != '/')
 				info->cmp_name[j++] = short_name[i];
 		}
 		info->cmp_name[j] = 0;
+		info->bsd_name = info->name;
 
 		if ((bit64 & custom_bsd_name) != 0) {
 			switch ((unsigned)bit64) {
@@ -753,8 +755,22 @@ void init_hash_info_table(void)
 					assert(!"unknown custom bsd name");
 					break;
 			}
-		} else
-			info->bsd_name = info->name;
+		} else if ((hash_id & RHASH_EXTENDED_BIT) != 0) {
+			switch (hash_id) {
+				case RHASH_CRC64_ECMA:
+					info->bsd_name = "CRC64-ECMA";
+					break;
+				case RHASH_CRC64_NVME:
+					info->bsd_name = "CRC64-NVME";
+					break;
+				case RHASH_CRC64_WE:
+					info->bsd_name = "CRC64-WE";
+					break;
+				case RHASH_CRC64_XZ:
+					info->bsd_name = "CRC64-XZ";
+					break;
+			}
+		}
 		RSH_REQUIRE(info->bsd_name, "No BSD name for hash id 0x%08x\n", hash_id);
 		++info;
 	}

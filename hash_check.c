@@ -122,8 +122,8 @@ static size_t unescape_characters(char* buffer, size_t buffer_size, const char* 
 }
 
 /**
- * Encode a hash function digest size into a small number in [0,...,7].
- * The digest size must be in the set { 4, 16, 20, 24, 28, 32, 48, 64 }.
+ * Encode a hash function digest size into a small number in [0,...,8].
+ * The digest size must be in the set { 4, 8, 16, 20, 24, 28, 32, 48, 64 }.
  *
  * @param digest_size digest size (aka hash length) in bytes
  * @return code for digest size on success, 32 on error
@@ -131,8 +131,8 @@ static size_t unescape_characters(char* buffer, size_t buffer_size, const char* 
 static int code_digest_size(int digest_size)
 {
 	static int size_codes[17] = {
-		-1, 0,-1, -1, 1, 2, 3, 4, 5, -1,
-		-1, -1, 6, -1, -1, -1, 7
+		-1, 0, 1, -1, 2, 3, 4, 5, 6, -1,
+		-1, -1, 7, -1, -1, -1, 8
 	};
 	return (digest_size <= 64 ? size_codes[digest_size / 4] : -1);
 }
@@ -155,7 +155,7 @@ static uint64_t hash_bitmask_by_digest_size(int digest_size)
 		RSH_REQUIRE(count != RHASH_ERROR, "failed to get all hash ids\n");
 		for (i = 0; i < count; i++) {
 			code = code_digest_size(rhash_get_digest_size(hash_ids[i]));
-			assert(0 <= code && code <= 7);
+			assert(0 <= code && code <= 8);
 			if (code >= 0)
 				hash_masks[code] |= hash_id_to_bit64(hash_ids[i]);
 		}
@@ -252,7 +252,7 @@ static int is_acceptable_bit_length(unsigned length)
 	{
 		int pow = get_ctz(length >> 5);
 		int code = ((length >> (pow + 6)) << 3) | pow;
-		return (code < 32 && ((1u << code) & 0x101061du));
+		return (code < 32 && ((1u << code) & 0x101061fu));
 	}
 	return 0;
 }
@@ -331,6 +331,20 @@ static unsigned bsd_hash_name_to_id(const char* name, size_t length, enum HashNa
 	/* quick fix to detect "RMD160" as RIPEMD160 */
 	if (code == FOURC2U('R', 'M', 'D', '1'))
 		return (length == 6 && name[4] == '6' && name[5] == '0' ? RHASH_RIPEMD160 : 0);
+	/* quick solution to detect crc64 */
+	if (code == FOURC2U('C', 'R', 'C', '6')) {
+		if (length == 10) {
+			if (strncmp(name, "CRC64-ECMA", length) == 0)
+				return RHASH_CRC64_ECMA;
+			if (strncmp(name, "CRC64-NVME", length) == 0)
+				return RHASH_CRC64_NVME;
+		} else if (length == 8) {
+			if (strncmp(name, "CRC64-WE", length) == 0)
+				return RHASH_CRC64_WE;
+			if (strncmp(name, "CRC64-XZ", length) == 0)
+				return RHASH_CRC64_XZ;
+		}
+	}
 	if (code == FOURC2U('B', 'L', 'A', 'K')) {
 		if (length == 6 && name[4] == 'E' && name[5] == '3')
 			return RHASH_BLAKE3;
@@ -609,6 +623,7 @@ static int match_hash_tokens(struct hash_token* token, const char* format, unsig
 		}
 	}
 
+	RSH_STATIC_ASSERT(RHASH_HASH_COUNT <= HP_MAX_HASHES);
 	if (unsaved_hashval && hp->hashes_num < HP_MAX_HASHES) {
 		token->p_hashes[hp->hashes_num++] = hv;
 	}

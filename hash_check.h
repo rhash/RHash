@@ -20,7 +20,7 @@ enum HpBitFlags {
 };
 
 #define HP_FAILED(flags) ((flags) & (HpWrongFileSize | HpWrongEmbeddedCrc32 | HpWrongHashes))
-#define HP_MAX_HASHES 32
+#define HP_MAX_HASHES 36
 
 /**
  * Parsed message digest.

@@ -76,8 +76,8 @@ static void print_help(void)
 	checksum_format = _("Calculate %s checksum.\n");
 	/* TRANSLATORS: help screen line template for MD5, SHA1, e.t.c.\n" */
 	digest_format = _("Calculate %s message digest.\n");
-	print_help_line("  -C, --crc32      ", checksum_format, "CRC32");
-	print_help_line("      --crc32c     ", checksum_format, "CRC32C");
+	print_help_line("  -C, --crc32      ", checksum_format, "CRC-32");
+	print_help_line("      --crc32c     ", checksum_format, "CRC-32C");
 	print_help_line("      --md4        ", digest_format, "MD4");
 	print_help_line("  -M, --md5        ", digest_format, "MD5");
 	print_help_line("  -H, --sha1       ", digest_format, "SHA1");
@@ -91,14 +91,18 @@ static void print_help(void)
 	print_help_line("  -E, --ed2k       ", digest_format, "eDonkey");
 	print_help_line("  -L, --ed2k-link  ", _("Calculate and print eDonkey link.\n"));
 	print_help_line("      --tiger      ", digest_format, "Tiger");
-	print_help_line("  -G, --gost12-256 ", digest_format, _("GOST R 34.11-2012, 256 bit"));
-	print_help_line("      --gost12-512 ", digest_format, _("GOST R 34.11-2012, 512 bit"));
+	print_help_line("  -G, --gost12-256 ", digest_format, _("GOST R 34.11-2012, 256-bit"));
+	print_help_line("      --gost12-512 ", digest_format, _("GOST R 34.11-2012, 512-bit"));
 	/* TRANSLATORS: This hash function name should be translated to Russian only */
 	print_help_line("      --gost94     ", digest_format, _("GOST R 34.11-94"));
 	/* TRANSLATORS: This hash function name should be translated to Russian only */
 	print_help_line("      --gost94-cryptopro ", digest_format, _("GOST R 34.11-94 CryptoPro"));
 	print_help_line("      --ripemd160  ", digest_format, "RIPEMD-160");
 	print_help_line("      --has160     ", digest_format, "HAS-160");
+	print_help_line("      --crc64-ecma ", checksum_format, "CRC-64/ECMA-182");
+	print_help_line("      --crc64-nvme ", checksum_format, "CRC-64/NVME");
+	print_help_line("      --crc64-we   ", checksum_format, "CRC-64/WE");
+	print_help_line("      --crc64-xz   ", checksum_format, "CRC-64/XZ");
 	print_help_line("      --edonr256,  --edonr512  ", digest_format, "EDON-R 256/512");
 	print_help_line("      --snefru128, --snefru256 ", digest_format, "SNEFRU-128/256");
 	print_help_line("  -a, --all        ", _("Calculate all supported hash functions.\n"));
@@ -151,10 +155,19 @@ static void print_help(void)
  */
 static void list_hashes(void)
 {
+	char buf[40];
 	uint64_t hash_mask = get_all_supported_hash_mask();
 	while (hash_mask) {
 		uint64_t bit64 = lowest_set_bit(hash_mask);
 		const char* hash_name = rhash_get_name(bit64_to_hash_id(bit64));
+		if (strchr(hash_name, '/')) {
+			size_t i, length = strlen(hash_name);
+			RSH_REQUIRE(length < sizeof(buf) - 1, "Too long hash name \"%s\"\n", hash_name);
+			for (i = 0; i < length && i < sizeof(buf); i++)
+				buf[i] = (hash_name[i] == '/' ? '-' : hash_name[i]);
+			buf[i] = '\0';
+			hash_name = buf;
+		}
 		if (hash_name)
 			rsh_fprintf(rhash_data.out, "%s\n", hash_name);
 		hash_mask ^= bit64;
@@ -442,19 +455,20 @@ cmdline_opt_t cmdline_opt[] =
 	{ F_VFNC,   0,   0, "gost12-512", (opt_handler_t)add_hash_id, 0, RHASH_GOST12_512 },
 	{ F_VFNC,   0,   0, "gost94",   (opt_handler_t)add_hash_id, 0, RHASH_GOST94 },
 	{ F_VFNC,   0,   0, "gost94-cryptopro", (opt_handler_t)add_hash_id, 0, RHASH_GOST94_CRYPTOPRO },
-	/* legacy: the following two gost options are left for compatibility */
-	{ F_VFNC,   0,   0, "gost",   (opt_handler_t)add_hash_id, 0, RHASH_GOST94 },
-	{ F_VFNC,   0,   0, "gost-cryptopro", (opt_handler_t)add_hash_id, 0, RHASH_GOST94_CRYPTOPRO },
-	{ F_VFNC, 'W',   0, "whirlpool", (opt_handler_t)add_hash_id, 0, RHASH_WHIRLPOOL },
-	{ F_VFNC,   0,   0, "ripemd160", (opt_handler_t)add_hash_id, 0, RHASH_RIPEMD160 },
-	{ F_VFNC,   0,   0, "has160",    (opt_handler_t)add_hash_id, 0, RHASH_HAS160 },
-	{ F_VFNC,   0,   0, "snefru128", (opt_handler_t)add_hash_id, 0, RHASH_SNEFRU128 },
-	{ F_VFNC,   0,   0, "snefru256", (opt_handler_t)add_hash_id, 0, RHASH_SNEFRU256 },
-	{ F_VFNC,   0,   0, "edonr256",  (opt_handler_t)add_hash_id, 0, RHASH_EDONR256 },
-	{ F_VFNC,   0,   0, "edonr512",  (opt_handler_t)add_hash_id, 0, RHASH_EDONR512 },
-	{ F_VFNC,   0,   0, "blake2s",   (opt_handler_t)add_hash_id, 0, RHASH_BLAKE2S },
-	{ F_VFNC,   0,   0, "blake2b",   (opt_handler_t)add_hash_id, 0, RHASH_BLAKE2B },
-	{ F_VFNC,   0,   0, "blake3",    (opt_handler_t)add_hash_id, 0, RHASH_BLAKE3 },
+	{ F_VFNC, 'W',   0, "whirlpool",  (opt_handler_t)add_hash_id, 0, RHASH_WHIRLPOOL },
+	{ F_VFNC,   0,   0, "ripemd160",  (opt_handler_t)add_hash_id, 0, RHASH_RIPEMD160 },
+	{ F_VFNC,   0,   0, "has160",     (opt_handler_t)add_hash_id, 0, RHASH_HAS160 },
+	{ F_VFNC,   0,   0, "snefru128",  (opt_handler_t)add_hash_id, 0, RHASH_SNEFRU128 },
+	{ F_VFNC,   0,   0, "snefru256",  (opt_handler_t)add_hash_id, 0, RHASH_SNEFRU256 },
+	{ F_VFNC,   0,   0, "edonr256",   (opt_handler_t)add_hash_id, 0, RHASH_EDONR256 },
+	{ F_VFNC,   0,   0, "edonr512",   (opt_handler_t)add_hash_id, 0, RHASH_EDONR512 },
+	{ F_VFNC,   0,   0, "blake2s",    (opt_handler_t)add_hash_id, 0, RHASH_BLAKE2S },
+	{ F_VFNC,   0,   0, "blake2b",    (opt_handler_t)add_hash_id, 0, RHASH_BLAKE2B },
+	{ F_VFNC,   0,   0, "blake3",     (opt_handler_t)add_hash_id, 0, RHASH_BLAKE3 },
+	{ F_VFNC,   0,   0, "crc64-ecma", (opt_handler_t)add_hash_id, 0, RHASH_CRC64_ECMA },
+	{ F_VFNC,   0,   0, "crc64-nvme", (opt_handler_t)add_hash_id, 0, RHASH_CRC64_NVME },
+	{ F_VFNC,   0,   0, "crc64-we",   (opt_handler_t)add_hash_id, 0, RHASH_CRC64_WE },
+	{ F_VFNC,   0,   0, "crc64-xz",   (opt_handler_t)add_hash_id, 0, RHASH_CRC64_XZ },
 
 	/* output formats */
 	{ F_UFLG,   0,   0, "sfv",       0, &opt.fmt, FMT_SFV },
@@ -490,7 +504,7 @@ cmdline_opt_t cmdline_opt[] =
 	{ F_UFNC,   0,   0, "exclude",       (opt_handler_t)add_file_wilcard, 0, MASK_EXCLUDE },
 	{ F_VFNC,   0,   0, "video",         (opt_handler_t)accept_video, 0, 0 },
 	{ F_VFNC,   0,   0, "nya",           (opt_handler_t)nya, 0, 0 },
-	{ F_UFNC,   0,   0, "max-depth",      (opt_handler_t)set_max_depth, 0, 0 },
+	{ F_UFNC,   0,   0, "max-depth",     (opt_handler_t)set_max_depth, 0, 0 },
 	{ F_UFLG,   0,   0, "bt-private",    0, &opt.flags, OPT_BT_PRIVATE },
 	{ F_UFLG,   0,   0, "bt-transmission", 0, &opt.flags, OPT_BT_TRANSMISSION },
 	{ F_UFNC,   0,   0, "bt-piece-length", (opt_handler_t)set_bt_piece_length, 0, 0 },
@@ -504,8 +518,10 @@ cmdline_opt_t cmdline_opt[] =
 	{ F_UFLG, 'b',   0, "base64",        0, &opt.flags, OPT_BASE64 },
 	{ F_UFNC,   0,   0, "openssl",       (opt_handler_t)openssl_flags, 0, 0 },
 
-	/* for compatibility */
-	{ F_UFNC,   0,   0, "maxdepth",      (opt_handler_t)set_max_depth, 0, 0 },
+	/* legacy options kept for backward compatibility */
+	{ F_UFNC,   0,   0, "maxdepth",       (opt_handler_t)set_max_depth, 0, 0 },
+	{ F_VFNC,   0,   0, "gost",           (opt_handler_t)add_hash_id, 0, RHASH_GOST94 },
+	{ F_VFNC,   0,   0, "gost-cryptopro", (opt_handler_t)add_hash_id, 0, RHASH_GOST94_CRYPTOPRO },
 
 #ifdef _WIN32 /* code pages (windows only) */
 	{ F_UENC,   0,   0, "utf8", 0, &opt.flags, OPT_UTF8 },

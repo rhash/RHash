@@ -51,11 +51,15 @@ enum rhash_ids
 	RHASH_BLAKE2S   = 0x20000000,
 	RHASH_BLAKE2B   = 0x40000000,
 	RHASH_BLAKE3    = 0x8000001f,
+	RHASH_CRC64_ECMA = 0x80000020,
+	RHASH_CRC64_NVME = 0x80000021,
+	RHASH_CRC64_WE   = 0x80000022,
+	RHASH_CRC64_XZ   = 0x80000023,
 
 	/**
 	 * The number of supported hash functions.
 	 */
-	RHASH_HASH_COUNT = 32,
+	RHASH_HASH_COUNT = 36,
 
 	/* bit-flag for extra hash identifiers */
 	RHASH_EXTENDED_BIT = (int)0x80000000,

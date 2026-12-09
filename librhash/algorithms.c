@@ -25,6 +25,7 @@
 #include "blake2s.h"
 #include "blake3.h"
 #include "crc32.h"
+#include "crc64.h"
 #include "ed2k.h"
 #include "edonr.h"
 #include "gost12.h"
@@ -86,6 +87,10 @@ rhash_info info_snf256     = { EXTENDED_HASH_ID(28), F_BE32, 32, "SNEFRU-256", "
 rhash_info info_blake2s    = { EXTENDED_HASH_ID(29), F_LE32, 32, "BLAKE2S", "blake2s" };
 rhash_info info_blake2b    = { EXTENDED_HASH_ID(30), F_LE64, 64, "BLAKE2B", "blake2b" };
 rhash_info info_blake3     = { EXTENDED_HASH_ID(31), F_LE32 | F_SPCEXP, 32, "BLAKE3", "blake3" };
+rhash_info info_crc64_ecma = { EXTENDED_HASH_ID(32), F_BE64, 8, "CRC64/ECMA", "crc64-ecma" };
+rhash_info info_crc64_nvme = { EXTENDED_HASH_ID(33), F_BE64, 8, "CRC64/NVME", "crc64-nvme" };
+rhash_info info_crc64_we   = { EXTENDED_HASH_ID(34), F_BE64, 8, "CRC64/WE", "crc64-we" };
+rhash_info info_crc64_xz   = { EXTENDED_HASH_ID(35), F_BE64, 8, "CRC64/XZ", "crc64-xz" };
 
 /* some helper macros */
 #define dgshft(name) ((uintptr_t)((char*)&((name##_ctx*)0)->hash))
@@ -95,9 +100,10 @@ rhash_info info_blake3     = { EXTENDED_HASH_ID(31), F_LE32 | F_SPCEXP, 32, "BLA
 #define fin(name) ((pfinal_t)(name##_final))
 #define iuf(name) ini(name), upd(name), fin(name)
 #define iuf2(name1, name2) ini(name1), upd(name2), fin(name2)
+#define iuf_crc64(name) ini(rhash_crc64), upd(name), fin(rhash_crc64)
 
 /* information about all supported hash functions */
-rhash_hash_info rhash_hash_info_default[] =
+rhash_hash_info rhash_hash_info_default[36] =
 {
 	{ &info_crc32, sizeof(uint32_t), 0, iuf(rhash_crc32), 0 }, /* 32 bit */
 	{ &info_md4, sizeof(md4_ctx), dgshft(md4), iuf(rhash_md4), 0 }, /* 128 bit */
@@ -130,7 +136,11 @@ rhash_hash_info rhash_hash_info_default[] =
 	{ &info_snf256, sizeof(snefru_ctx), dgshft(snefru), iuf2(rhash_snefru256, rhash_snefru), 0 }, /* 256 bit */
 	{ &info_blake2s, sizeof(blake2s_ctx),  dgshft(blake2s), iuf(rhash_blake2s), 0 },  /* 256 bit */
 	{ &info_blake2b, sizeof(blake2b_ctx),  dgshft(blake2b), iuf(rhash_blake2b), 0 },  /* 512 bit */
-	{ &info_blake3, sizeof(blake3_ctx),  dgshft2(blake3, root.hash), iuf(rhash_blake3), 0 }       /* 256 bit */
+	{ &info_blake3, sizeof(blake3_ctx),  dgshft2(blake3, root.hash), iuf(rhash_blake3), 0 },      /* 256 bit */
+	{ &info_crc64_ecma, sizeof(crc64_ctx),  0, iuf_crc64(rhash_crc64_ecma182), 0 }, /* 64 bit */
+	{ &info_crc64_nvme, sizeof(crc64_ctx),  0, iuf_crc64(rhash_crc64_nvme), 0 },    /* 64 bit */
+	{ &info_crc64_we, sizeof(crc64_ctx),  0, iuf_crc64(rhash_crc64_we), 0 },        /* 64 bit */
+	{ &info_crc64_xz, sizeof(crc64_ctx), 0, iuf_crc64(rhash_crc64_xz), 0 },         /* 64 bit */
 };
 
 #if defined(RHASH_SSE4_SHANI) && !defined(RHASH_DISABLE_SHANI)
@@ -225,7 +235,8 @@ const unsigned* rhash_get_all_hash_ids(unsigned all_id, size_t* count)
 		EXTENDED_HASH_ID(16), EXTENDED_HASH_ID(17), EXTENDED_HASH_ID(18), EXTENDED_HASH_ID(19),
 		EXTENDED_HASH_ID(20), EXTENDED_HASH_ID(21), EXTENDED_HASH_ID(22), EXTENDED_HASH_ID(23),
 		EXTENDED_HASH_ID(24), EXTENDED_HASH_ID(25), EXTENDED_HASH_ID(26), EXTENDED_HASH_ID(27),
-		EXTENDED_HASH_ID(28), EXTENDED_HASH_ID(29), EXTENDED_HASH_ID(30), EXTENDED_HASH_ID(31)
+		EXTENDED_HASH_ID(28), EXTENDED_HASH_ID(29), EXTENDED_HASH_ID(30), EXTENDED_HASH_ID(31),
+		EXTENDED_HASH_ID(32), EXTENDED_HASH_ID(33), EXTENDED_HASH_ID(34), EXTENDED_HASH_ID(35)
 	};
 #if defined(rhash_popcount)
 	static const unsigned count_low = rhash_popcount(RHASH_LOW_HASHES_MASK);
