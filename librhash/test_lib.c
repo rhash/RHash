@@ -45,6 +45,7 @@ const char* crc32_tests[] = {
 	"", "00000000",
 	"a", "E8B7BE43",
 	"abc", "352441C2",
+	"123456789", "CBF43926", /* CRC-32 Rocksoft check value */
 	"message digest", "20159D7F",
 	"abcdefghijklmnopqrstuvwxyz", "4C2750BD",
 	"The quick brown fox jumps over the lazy dog", "414FA339",
@@ -57,6 +58,7 @@ const char* crc32c_tests[] = {
 	"", "00000000",
 	"a", "C1D04330",
 	"abc", "364B3FB7",
+	"123456789", "E3069283", /* CRC-32C/Castagnoli Rocksoft check value */
 	"message digest", "02BD79D0",
 	"abcdefghijklmnopqrstuvwxyz", "9EE6EF25",
 	"The quick brown fox jumps over the lazy dog", "22620404",
@@ -950,21 +952,26 @@ static void test_results_consistency(void)
 	const char* msg = "a";
 	size_t msg_size = strlen(msg);
 
+	unsigned all_hash_ids[RHASH_HASH_COUNT];
+	size_t count = rhash_get_all_algorithms(RHASH_HASH_COUNT, all_hash_ids);
+	size_t i;
 	size_t digest_size;
 	struct rhash_context* ctx;
 	unsigned char res1[70];
 	char res2[70];
-	unsigned i, hash_id;
+
 	dbg("test results consistency\n");
 
-	for (i = 0, hash_id = 1; (hash_id & RHASH_ALL_HASHES); hash_id <<= 1, i++) {
+	/* loop by hash algorithms */
+	for (i = 0; i < count; i++) {
+		unsigned hash_id = all_hash_ids[i];
 		digest_size = rhash_get_digest_size(hash_id);
 		REQUIRE_TRUE(digest_size < 70, "too big digest size\n");
 
 		ctx = rhash_init(hash_id);
 
 #ifndef USE_BTIH_WITH_TEST_FILENAME
-		if ((hash_id & RHASH_BTIH) != 0) {
+		if ((hash_id == RHASH_BTIH) != 0) {
 			rhash_torrent_add_file(ctx, "test.txt", (unsigned long long)msg_size);
 		}
 #endif

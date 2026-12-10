@@ -20,37 +20,67 @@
 #include "byte_order.h"
 #include "crc32.h"
 
-#if IS_LITTLE_ENDIAN
-# define GET_BYTE(uint, shift) (((uint) >> (shift)) & 0xFF)
-#else
-# define GET_BYTE(uint, shift) (((uint) >> (24 - (shift))) & 0xFF)
-#endif
+/**
+ * Initializes CRC-32 context.
+ *
+ * @param[out] ctx pointer to context
+ */
+void rhash_crc32_init(crc32_ctx* ctx)
+{
+	*ctx = 0;
+}
 
 /**
- * Calculate CRC sum, defined by table
+ * Store calculated hash into the given array.
+ *
+ * @param[in]  ctx    pointer to context
+ * @param[out] result calculated hash in binary form
  */
-static unsigned calculate_crc_soft(unsigned crcinit, unsigned table[8][256], const unsigned char* msg, size_t size)
+void rhash_crc32_final(crc32_ctx* ctx, unsigned char* result)
+{
+#if defined(CPU_IA32) || defined(CPU_X64)
+	/* x86/x64 allow unaligned 32-bit stores */
+	*(unsigned*)result = be2me_32(*ctx);
+#else
+	/* store the CRC in big-endian order on all architectures */
+	result[0] = (unsigned char)(*ctx >> 24);
+	result[1] = (unsigned char)(*ctx >> 16);
+	result[2] = (unsigned char)(*ctx >> 8);
+	result[3] = (unsigned char)(*ctx);
+#endif
+}
+
+
+#if IS_LITTLE_ENDIAN
+# define EXTRACT_BYTE(word, shift) (((word) >> (shift)) & 0xFFu)
+#else
+# define EXTRACT_BYTE(word, shift) (((word) >> (24 - (shift))) & 0xFFu)
+#endif
+
+/* Table-driven software computation of CRC-32 or CRC-32C. */
+static uint32_t crc32_table_driven(const unsigned char* msg, size_t size,
+	uint32_t crcinit, uint32_t table[8][256])
 {
 	uint32_t crc = ~crcinit;
 	const uint32_t* current;
 
-	/* process not aligned message head */
+	/* process unaligned message head */
 	for (; (3 & (uintptr_t)msg) && size > 0; msg++, size--)
 		crc = table[0][(crc & 0xFF) ^ *msg] ^ (crc >> 8);
 
-	/* process aligned part */
+	/* process aligned part, 8 bytes per iteration */
 	for (current = (uint32_t*) msg; size >= 8; size -= 8)
 	{
 		uint32_t one = *current++ ^ le2me_32(crc);
 		uint32_t two = *current++;
-		crc = table[7][ GET_BYTE(one, 0)] ^
-			table[6][GET_BYTE(one,  8)] ^
-			table[5][GET_BYTE(one, 16)] ^
-			table[4][GET_BYTE(one, 24)] ^
-			table[3][GET_BYTE(two,  0)] ^
-			table[2][GET_BYTE(two,  8)] ^
-			table[1][GET_BYTE(two, 16)] ^
-			table[0][GET_BYTE(two, 24)];
+		crc = table[7][EXTRACT_BYTE(one, 0)] ^
+			table[6][EXTRACT_BYTE(one,  8)] ^
+			table[5][EXTRACT_BYTE(one, 16)] ^
+			table[4][EXTRACT_BYTE(one, 24)] ^
+			table[3][EXTRACT_BYTE(two,  0)] ^
+			table[2][EXTRACT_BYTE(two,  8)] ^
+			table[1][EXTRACT_BYTE(two, 16)] ^
+			table[0][EXTRACT_BYTE(two, 24)];
 	}
 
 	/* process trailing bytes */
@@ -58,12 +88,14 @@ static unsigned calculate_crc_soft(unsigned crcinit, unsigned table[8][256], con
 		crc = table[0][(crc & 0xFF) ^ *msg++] ^ (crc >> 8);
 	return ~crc;
 }
-#else
-typedef int dummy_declaration_required_by_strict_iso_c;
-#endif
 
 #ifndef DISABLE_CRC32
-unsigned rhash_crc32_table[8][256] = { {
+/**
+ * Slicing-by-8 lookup tables for the LSB-first (reflected)
+ * CRC-32 implementation. All 8 tables are built from the reflected
+ * polynomial 0xEDB88320, which is the bit-reversed form of 0x04C11DB7.
+ */
+uint32_t rhash_crc32_table[8][256] = { {
 	0x00000000, 0x77073096, 0xee0e612c, 0x990951ba, 0x076dc419, 0x706af48f, 0xe963a535, 0x9e6495a3,
 	0x0edb8832, 0x79dcb8a4, 0xe0d5e91e, 0x97d2d988, 0x09b64c2b, 0x7eb17cbd, 0xe7b82d07, 0x90bf1d91,
 	0x1db71064, 0x6ab020f2, 0xf3b97148, 0x84be41de, 0x1adad47d, 0x6ddde4eb, 0xf4d4b551, 0x83d385c7,
@@ -330,23 +362,60 @@ unsigned rhash_crc32_table[8][256] = { {
 } };
 
 /**
- * Calculate CRC32 sum of a given message.
+ * @brief Compute CRC-32 (ISO-HDLC) of the input buffer.
  *
- * @param crcinit intermediate CRC32 hash result
- * @param msg  the message to process
- * @param size the length of the message
- * @return updated CRC32 hash sum
+ * Aliases: CRC-32/ISO-HDLC, CRC-32/ADCCP, CRC-32/PKZIP.
+ *
+ * Polynomial (normal form) 0x04C11DB7:
+ *    x^32+x^26+x^23+x^22+x^16+x^12+x^11+x^10+x^8+x^7+x^5+x^4+x^2+x+1
+ *
+ * Rocksoft parameters:
+ *    poly=0x04c11db7 init=0xffffffff refin=true refout=true xorout=0xffffffff
+ *
+ * The function supports incremental computation: pass 0 as @p crc_init to
+ * start a new computation, or the value returned by a previous call to
+ * continue it.
+ *
+ * Internally initial 0 is mapped to the Rocksoft @c init value and the
+ * Rocksoft @c xorout is applied before returning. The result is therefore
+ * the finalized CRC-32, which can be used as-is or fed back as @p crc_init.
+ *
+ * @param[in] crc_init initial CRC value; 0 starts a new computation.
+ * @param[in] msg      input buffer to process; must not be NULL unless
+ *                     @p size is 0
+ * @param[in] size     length of the buffer in bytes
+ * @return updated CRC-32 value
+ *
+ * @note Table-driven software implementation using the reflected polynomial
+ *       0xEDB88320 (LSB-first form).
  */
-unsigned rhash_get_crc32(unsigned crcinit, const unsigned char* msg, size_t size)
+uint32_t rhash_crc32(const unsigned char* msg, size_t size, uint32_t crc_init)
 {
-	return calculate_crc_soft(crcinit, rhash_crc32_table, msg, size);
+	return crc32_table_driven(msg, size, crc_init, rhash_crc32_table);
+}
+
+/**
+ * Update CRC-32 (ISO-HDLC) context with the input buffer.
+ *
+ * @param[in,out] ctx  context
+ * @param[in]     msg  input buffer
+ * @param[in]     size length of the input buffer
+ */
+void rhash_crc32_update(crc32_ctx* ctx, const unsigned char* msg, size_t size)
+{
+	*ctx = crc32_table_driven(msg, size, *ctx, rhash_crc32_table);
 }
 
 #endif /* DISABLE_CRC32 */
 
 
 #ifndef DISABLE_CRC32C
-unsigned rhash_crc32c_table[8][256] = { {
+/**
+ * Slicing-by-8 lookup tables for the LSB-first (reflected)
+ * CRC-32C implementation. All 8 tables are built from the reflected
+ * polynomial 0x82F63B78, which is the bit-reversed form of 0x1EDC6F41.
+ */
+uint32_t rhash_crc32c_table[8][256] = { {
 	0x00000000, 0xf26b8303, 0xe13b70f7, 0x1350f3f4, 0xc79a971f, 0x35f1141c, 0x26a1e7e8, 0xd4ca64eb,
 	0x8ad958cf, 0x78b2dbcc, 0x6be22838, 0x9989ab3b, 0x4d43cfd0, 0xbf284cd3, 0xac78bf27, 0x5e133c24,
 	0x105ec76f, 0xe235446c, 0xf165b798, 0x030e349b, 0xd7c45070, 0x25afd373, 0x36ff2087, 0xc494a384,
@@ -613,15 +682,17 @@ unsigned rhash_crc32c_table[8][256] = { {
 } };
 
 #ifdef HAS_GCC_INTEL_CPUID
-static unsigned calculate_crc32c_choose_best(unsigned crcinit, unsigned table[8][256], const unsigned char* msg, size_t size);
-static unsigned calculate_crc32c_sse42(unsigned crcinit, unsigned table[8][256], const unsigned char* msg, size_t size);
-static unsigned (*calculate_crc32c_p)(unsigned crcinit, unsigned table[8][256], const unsigned char* msg, size_t size) = calculate_crc32c_choose_best;
+static uint32_t crc32c_dispatch(const unsigned char* msg, size_t size, uint32_t crcinit, uint32_t table[8][256]);
+static uint32_t crc32c_sse42(const unsigned char* msg, size_t size, uint32_t crcinit, uint32_t table[8][256]);
 
-static unsigned calculate_crc32c_choose_best(unsigned crcinit, unsigned table[8][256], const unsigned char* msg, size_t size)
+/* Pointer to the selected CRC-32C implementation. */
+static uint32_t (*crc32c_current)(const unsigned char* msg, size_t size, uint32_t crcinit, uint32_t table[8][256]) = crc32c_dispatch;
+
+/* Dispatch to the fastest available CRC-32C implementation. */
+static uint32_t crc32c_dispatch(const unsigned char* msg, size_t size, uint32_t crcinit, uint32_t table[8][256])
 {
-	calculate_crc32c_p = (has_cpu_feature(CPU_FEATURE_SSE4_2) ?
-		calculate_crc32c_sse42 : calculate_crc_soft);
-	return calculate_crc32c_p(crcinit, table, msg, size);
+	crc32c_current = (has_cpu_feature(CPU_FEATURE_SSE4_2) ? crc32c_sse42 : crc32_table_driven);
+	return crc32c_current(msg, size, crcinit, table);
 }
 
 #ifdef CPU_X64
@@ -638,13 +709,14 @@ static unsigned calculate_crc32c_choose_best(unsigned crcinit, unsigned table[8]
 #define CRC32C_U8(crc, u8) __asm__ __volatile__( \
 	".byte 0xf2, 0x0f, 0x38, 0xf0, 0xf1" :"=S"(crc) :"0"(crc), "c"(u8))
 
-static unsigned calculate_crc32c_sse42(unsigned crcinit, unsigned table[8][256], const unsigned char* msg, size_t size)
+/* Hardware-accelerated CRC-32C using the SSE4.2 CRC32 instruction. */
+static uint32_t crc32c_sse42(const unsigned char* msg, size_t size, uint32_t crcinit, uint32_t table[8][256])
 {
-	unsigned crc = ~crcinit;
+	uint32_t crc = ~crcinit;
 	(void)table;
 	if (size >= BLOCK_SIZE)
 	{
-		/* process unaligned head */
+		/* process unaligned message head */
 		for (; ((size_t)msg) & (BLOCK_SIZE - 1); msg++, size--)
 			CRC32C_U8(crc, *msg);
 
@@ -658,20 +730,59 @@ static unsigned calculate_crc32c_sse42(unsigned crcinit, unsigned table[8][256],
 	return ~crc;
 }
 #else
-# define calculate_crc32c_p calculate_crc_soft
+# define crc32c_current crc32_table_driven
 #endif
 
 /**
- * Calculate CRC32C sum of a given message.
+ * @brief Compute CRC-32C (Castagnoli) of the input buffer.
  *
- * @param crcinit intermediate CRC32C hash result
- * @param msg  the message to process
- * @param size the length of the message
- * @return updated CRC32C hash sum
+ * Aliases: CRC-32/Castagnoli, CRC-32/ISCSI.
+ *
+ * Polynomial (normal form) 0x1EDC6F41:
+ *    x^32+x^28+x^27+x^26+x^25+x^23+x^22+x^20+x^19+x^18+x^14+x^13+x^11+x^10+x^9+x^8+x^6+1
+ *
+ * Rocksoft parameters:
+ *    poly=0x1edc6f41 init=0xffffffff refin=true refout=true xorout=0xffffffff
+ *
+ * The function supports incremental computation: pass 0 as @p crc_init to
+ * start a new computation, or the value returned by a previous call to
+ * continue it.
+ *
+ * Internally initial 0 is mapped to the Rocksoft @c init value and the
+ * Rocksoft @c xorout is applied before returning. The result is therefore
+ * the finalized CRC-32, which can be used as-is or fed back as @p crc_init
+ * to the next call.
+ *
+ * @param[in] crc_init initial CRC value; 0 starts a new computation.
+ * @param[in] msg      input buffer to process; must not be NULL unless
+ *                     @p size is 0
+ * @param[in] size     length of the buffer in bytes
+ * @return finalized CRC-32C value
+ *
+ * @note Dispatches to the fastest available implementation: SSE4.2 hardware
+ *       instructions when supported by the CPU, table-driven software
+ *       otherwise. The software fallback uses the reflected polynomial
+ *       0x82F63B78 (LSB-first form).
  */
-unsigned rhash_get_crc32c(unsigned crcinit, const unsigned char* msg, size_t size)
+uint32_t rhash_crc32c(const unsigned char* msg, size_t size, uint32_t crc_init)
 {
-	return calculate_crc32c_p(crcinit, rhash_crc32c_table, msg, size);
+	return crc32c_current(msg, size, crc_init, rhash_crc32c_table);
+}
+
+/**
+ * Update CRC-32C (Castagnoli) context with the input buffer.
+ *
+ * @param[in,out] ctx  context
+ * @param[in]     msg  input buffer
+ * @param[in]     size length of the input buffer
+ */
+void rhash_crc32c_update(crc32_ctx* ctx, const unsigned char* msg, size_t size)
+{
+	*ctx = rhash_crc32c(msg, size, *ctx);
 }
 
 #endif /* DISABLE_CRC32C */
+
+#else
+typedef int dummy_declaration_required_by_strict_iso_c;
+#endif

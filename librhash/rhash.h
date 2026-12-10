@@ -8,17 +8,14 @@
 extern "C" {
 #endif
 
+
+/* Modifier for LibRHash functions */
 #ifndef RHASH_API
-/**
- * Modifier for LibRHash functions
- */
 # define RHASH_API
 #endif
 
 /**
  * Identifiers of supported hash functions.
- * The rhash_init() function allows mixing several ids using
- * binary OR, to calculate several hash functions for one message.
  */
 enum rhash_ids
 {
