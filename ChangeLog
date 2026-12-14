@@ -1,5 +1,81 @@
-Mon 06 Apr 2026 Aleksey Kravchenko
+Mon 14 Dec 2026 Aleksey Kravchenko
+	* Support CRC-64 checksums: ECMA-182, NVME, WE, and XZ
+
+Sat 5 Dec 2026 Aleksey Kravchenko
+	* Support wildcards in --accept/--exclude options
+
+Mon 23 Nov 2026 Aleksey Kravchenko
+	* Bugfix: Fix command line parsing
+
+Sat 21 Nov 2026 omrzk
+	* Bugfix #334: Escape Unix filenames in SFV header comments
+
+Fri 20 Nov 2026 Aleksey Kravchenko
+	* Bugfix #310: Correctly use InterlockedCompareExchange()
+
+Thu 19 Nov 2026 Aleksey Kravchenko
+	* Bugfix #312: Don't run SSE4 code before it is detected
+
+Tue 17 Nov 2026 Aleksey Kravchenko
+	* Bugfix: Fix configure script POSIX issues, quoting and options parsing
+
+Sun 15 Nov 2026 Brad Smith
+	* Bugfix #332: Use -fPIC to avoid link failures
+
+Sun 15 Nov 2026 Wu Shuwen
+	* Bugfix #317: Stop reading printf templates at the size limit
+
+Sun 15 Nov 2026 Aleksey Kravchenko
+	* Bugfix #309: Ignore BOM in template file
+	* Bugfix #314: Improve find_embedded_crc32() to avoid pointer underflow
+
+Thu 12 Nov 2026 Wu Shuwen, Aleksey Kravchenko
+	* Bugfix #318: Use bounded unsigned shifts for hash masks
+
+Thu 12 Nov 2026 Aleksey Kravchenko
+	* Bugfix #313: Buffer underflow in str_trim()
+	* Bugfix: Undefined behavior in is_acceptable_bit_length()
+
+Wed 28 Oct 2026 Wu Shuwen, Aleksey Kravchenko
+	* Bugfix #311: Accept canonical hash names in printf template
+
+Mon 19 Oct 2026 Wu Shuwen
+	* Bugfix #326: Return NULL when hash context allocation fails
+
+Mon 5 Oct 2026 Wu Shuwen
+	* Bugfix #315: Allocate the torrent output path only once
+
+Sat 11 Apr 2026 Aleksey Kravchenko
+	* Doc: Fix examples in Librhash docs
+
+Fri 10 Apr 2026 Aleksey Kravchenko
+	* Bugfix: Buffer overflow while verifying a hash file
+
+Thu 9 Apr 2026 Aleksey Kravchenko
+	* Librhash: Disable aligned_alloc for glibc < 2.16
+	* Librhash: Disable aligned_alloc for IBM XLClang on Linux
+	* Librhash: Additionally check for __SHA__
+	* Bugfix: More thorough SHA-NI check
+	* Bugfix: Compile with distro-specific OPTFLAGS
+	* Bugfix: Correctly parse config strings for --dos encoding
+
+Tue 7 Apr 2026 Aleksey Kravchenko
+	* Bugfix: Correctly handle printf config parameter on Windows
+
+Mon 6 Apr 2026 Aleksey Kravchenko
 	* Bugfix: Fix parsing of config strings on Windows
+
+Sat 8 Nov 2025 Ulf Lamping
+	* Fix link in README.md
+
+Mon 1 Sep 2025 Verney7
+	* Support sw_64, the Sunway 64-bit CPU
+
+Mon 11 Aug 2025 Uwe L. Korn
+	* Align install_name on macOS with Linux
+
+Thu 15 May 2025 Georger Araújo
+	* Update pt_BR.po
 
 Wed 14 May 2025 Aleksey Kravchenko
 	* === Version 1.4.6 ===
