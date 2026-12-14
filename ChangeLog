@@ -1,4 +1,5 @@
 Mon 14 Dec 2026 Aleksey Kravchenko
+	* === Version 1.4.7 ===
 	* Support CRC-64 checksums: ECMA-182, NVME, WE, and XZ
 
 Sat 5 Dec 2026 Aleksey Kravchenko
