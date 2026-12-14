@@ -90,8 +90,8 @@ sha_ni.lo: sha_ni.c sha_ni.h
 # they rely on the suffix rules defined above.
 aich.o: aich.c aich.h algorithms.h rhash.h byte_order.h ustd.h sha1.h util.h
 aich.lo: aich.c aich.h algorithms.h rhash.h byte_order.h ustd.h sha1.h util.h
-algorithms.o: algorithms.c algorithms.h rhash.h byte_order.h ustd.h util.h aich.h sha1.h blake2b.h blake2s.h blake3.h crc32.h ed2k.h md4.h edonr.h gost12.h gost94.h has160.h md5.h ripemd-160.h snefru.h sha_ni.h sha256.h sha512.h sha3.h tiger.h torrent.h tth.h whirlpool.h plug_openssl.h
-algorithms.lo: algorithms.c algorithms.h rhash.h byte_order.h ustd.h util.h aich.h sha1.h blake2b.h blake2s.h blake3.h crc32.h ed2k.h md4.h edonr.h gost12.h gost94.h has160.h md5.h ripemd-160.h snefru.h sha_ni.h sha256.h sha512.h sha3.h tiger.h torrent.h tth.h whirlpool.h plug_openssl.h
+algorithms.o: algorithms.c algorithms.h rhash.h byte_order.h ustd.h util.h aich.h sha1.h blake2b.h blake2s.h blake3.h crc32.h crc64.h ed2k.h md4.h edonr.h gost12.h gost94.h has160.h md5.h ripemd-160.h snefru.h sha_ni.h sha256.h sha512.h sha3.h tiger.h torrent.h tth.h whirlpool.h plug_openssl.h
+algorithms.lo: algorithms.c algorithms.h rhash.h byte_order.h ustd.h util.h aich.h sha1.h blake2b.h blake2s.h blake3.h crc32.h crc64.h ed2k.h md4.h edonr.h gost12.h gost94.h has160.h md5.h ripemd-160.h snefru.h sha_ni.h sha256.h sha512.h sha3.h tiger.h torrent.h tth.h whirlpool.h plug_openssl.h
 blake2b.o: blake2b.c blake2b.h ustd.h byte_order.h
 blake2b.lo: blake2b.c blake2b.h ustd.h byte_order.h
 blake2s.o: blake2s.c blake2s.h ustd.h byte_order.h
@@ -102,6 +102,8 @@ byte_order.o: byte_order.c byte_order.h ustd.h
 byte_order.lo: byte_order.c byte_order.h ustd.h
 crc32.o: crc32.c byte_order.h ustd.h crc32.h
 crc32.lo: crc32.c byte_order.h ustd.h crc32.h
+crc64.o: crc64.c crc64.h ustd.h byte_order.h
+crc64.lo: crc64.c crc64.h ustd.h byte_order.h
 ed2k.o: ed2k.c ed2k.h md4.h ustd.h
 ed2k.lo: ed2k.c ed2k.h md4.h ustd.h
 edonr.o: edonr.c byte_order.h ustd.h edonr.h

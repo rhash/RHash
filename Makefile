@@ -14,7 +14,7 @@ LIBRHASH_FILES  = librhash/algorithms.c librhash/algorithms.h \
   librhash/rhash.c librhash/rhash.h librhash/rhash_torrent.c librhash/rhash_torrent.h \
   librhash/aich.c librhash/aich.h librhash/blake2b.c librhash/blake2b.h \
   librhash/blake2s.c librhash/blake2s.h librhash/blake3.c librhash/blake3.h \
-  librhash/crc32.c librhash/crc32.h \
+  librhash/crc32.c librhash/crc32.h librhash/crc64.c librhash/crc64.h \
   librhash/ed2k.c librhash/ed2k.h librhash/edonr.c librhash/edonr.h \
   librhash/gost12.c librhash/gost12.h librhash/gost94.c librhash/gost94.h \
   librhash/has160.c librhash/has160.h librhash/hex.c librhash/hex.h librhash/md4.c \
