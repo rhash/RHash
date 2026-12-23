@@ -324,6 +324,7 @@ static unsigned bsd_hash_name_to_id(const char* name, size_t length, enum HashNa
 		FOURC2U('W', 'H', 'I', 'R'), RHASH_WHIRLPOOL
 	};
 	unsigned code, i, hash_mask, hash_id;
+	unsigned result = 0;
 	char fourth_char;
 	if (length < 3) return 0;
 	fourth_char = (name[3] != '-' ? name[3] : name[4]);
@@ -381,10 +382,11 @@ static unsigned bsd_hash_name_to_id(const char* name, size_t length, enum HashNa
 			else
 				break;
 		}
+		/* don't stop at the first match, since CRC32 is a prefix of CRC32C, which has a higher id */
 		if (!*a && (match_mode == PrefixMatch || !*b))
-			return hash_id;
+			result = hash_id;
 	}
-	return 0;
+	return result;
 }
 
 /**
