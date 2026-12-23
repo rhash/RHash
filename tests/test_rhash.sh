@@ -332,6 +332,18 @@ $rhash -p '%c\n%m\n%e\n%h\n%g\n%t\n%a\n' test1K.data > test1K.data.sum
 TEST_RESULT=$( $rhash -c --brief test1K.data.sum 2>&1 | grep -v '^test1K.data.*OK' )
 check "$TEST_RESULT" "Everything OK"
 
+new_test "test hash file extensions:  "
+for opt in crc32 crc32c gost94; do
+  $rhash --simple --$opt test1K.data > t.$opt
+  TEST_RESULT=$( $rhash -c t.$opt 2>/dev/null | grep test1K.data )
+  match "$TEST_RESULT" "^test1K.data *OK" .
+  rm t.$opt
+done
+$rhash --simple --gost94-cryptopro test1K.data > t.gost94-cryptopro
+TEST_RESULT=$( $rhash -c t.gost94-cryptopro 2>/dev/null | grep test1K.data )
+match "$TEST_RESULT" "^test1K.data *OK"
+rm t.gost94-cryptopro
+
 new_test "test checking embedded crc: "
 printf 'A' > 'test_[D3D99E8B].data' && printf 'A' > 'test_[D3D99E8C].data'
 # first verify checking an existing crc32 while '--embed-crc' option is set
