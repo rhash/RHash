@@ -325,6 +325,9 @@ check "$TEST_RESULT" "Everything OK"
 
 new_test "test bsd format checking:   "
 TEST_RESULT=$( $rhash --bsd -a test1K.data | $rhash -c --skip-ok --brief - 2>&1 )
+check "$TEST_RESULT" "Everything OK" .
+# verify hash function names, as they are printed by the 'openssl dgst' command of OpenSSL 3
+TEST_RESULT=$( $rhash -p 'SHA2-224(%p)= %{sha224}\nSHA2-256(%p)= %{sha256}\nSHA2-384(%p)= %{sha384}\nSHA2-512(%p)= %{sha512}\nBLAKE2S-256(%p)= %{blake2s}\nBLAKE2B-512(%p)= %{blake2b}\n' test1K.data | $rhash -c --skip-ok --brief - 2>&1 )
 check "$TEST_RESULT" "Everything OK"
 
 new_test "test checking w/o filename: "
