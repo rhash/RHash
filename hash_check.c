@@ -314,7 +314,7 @@ static unsigned bsd_hash_name_to_id(const char* name, size_t length, enum HashNa
 		FOURC2U('M', 'D', '5', 0),   RHASH_MD5,
 		FOURC2U('R', 'I', 'P', 'E'), RHASH_RIPEMD160,
 		FOURC2U('S', 'H', 'A', '1'), RHASH_SHA1,
-		FOURC2U('S', 'H', 'A', '2'), (RHASH_SHA224 | RHASH_SHA256),
+		FOURC2U('S', 'H', 'A', '2'), (RHASH_SHA224 | RHASH_SHA256 | RHASH_SHA384 | RHASH_SHA512),
 		FOURC2U('S', 'H', 'A', '3'),
 			(RHASH_SHA384 | RHASH_SHA3_224 | RHASH_SHA3_256 | RHASH_SHA3_384 | RHASH_SHA3_512),
 		FOURC2U('S', 'H', 'A', '5'), RHASH_SHA512,
@@ -325,6 +325,7 @@ static unsigned bsd_hash_name_to_id(const char* name, size_t length, enum HashNa
 	};
 	unsigned code, i, hash_mask, hash_id;
 	char fourth_char;
+	const char* name_tail;
 	if (length < 3) return 0;
 	fourth_char = (name[3] != '-' ? name[3] : name[4]);
 	code = FOURC2U(name[0], name[1], name[2], fourth_char);
@@ -348,6 +349,13 @@ static unsigned bsd_hash_name_to_id(const char* name, size_t length, enum HashNa
 	if (code == FOURC2U('B', 'L', 'A', 'K')) {
 		if (length == 6 && name[4] == 'E' && name[5] == '3')
 			return RHASH_BLAKE3;
+		/* OpenSSL 3 adds the digest size to the names of BLAKE2 functions */
+		if (length == 11) {
+			if (strncmp(name, "BLAKE2S-256", length) == 0)
+				return RHASH_BLAKE2S;
+			if (strncmp(name, "BLAKE2B-512", length) == 0)
+				return RHASH_BLAKE2B;
+		}
 		hash_mask = RHASH_BLAKE2S | RHASH_BLAKE2B;
 	} else {
 		for (i = 0; code2mask[i] != code; i += 2)
@@ -360,6 +368,8 @@ static unsigned bsd_hash_name_to_id(const char* name, size_t length, enum HashNa
 		assert((hash_mask & (hash_mask - 1)) == 0);
 		return (length == strlen(hash_info_table[i].name) ? hash_mask : 0);
 	}
+	/* OpenSSL 3 uses names like "SHA2-256" for SHA-2 functions, skip the '2' */
+	name_tail = name + (strncmp(name, "SHA2-", 5) == 0 ? 4 : 3);
 	/* look for the hash_id in the hash_mask */
 	for (hash_id = 1u << i; hash_id && hash_id <= hash_mask; i++, hash_id <<= 1)
 	{
@@ -369,8 +379,8 @@ static unsigned bsd_hash_name_to_id(const char* name, size_t length, enum HashNa
 			continue;
 		assert(length > 4);
 		assert(strlen(hash_info_table[i].name) >= 4);
-		/* check the name tail, starting from &name[3] to detect names like "SHA-1" or "SHA256" */
-		for (a = hash_info_table[i].name + 3, b = name + 3; *a; a++, b++)
+		/* check the name tail, starting from name_tail to detect names like "SHA-1" or "SHA256" */
+		for (a = hash_info_table[i].name + 3, b = name_tail; *a; a++, b++)
 		{
 			if (*a == *b)
 				continue;
